@@ -1,6 +1,6 @@
 ﻿<div align="center">
 
-![Between Lines Studio Logo](../assets/bls-logo-round.svg)
+<img src="https://raw.githubusercontent.com/between-lines-studio/.github/main/assets/bls-logo-round.svg" alt="Between Lines Studio Logo Round">
 
 # Between Lines Studio
 </div>
@@ -19,7 +19,7 @@
 
 We make **BETWEEN LINES**, a 3D office puzzle game where players learn how to trace code.
 
-<img src="https://raw.githubusercontent.com/between-lines-studio/.github/main/assets/bls-game-mockup.svg" alt="BETWEEN LINES game mockup" width="100%">
+<img src="https://raw.githubusercontent.com/between-lines-studio/.github/main/assets/bls-game-mockup.svg" alt="Between Lines Game Mockup" width="100%">
 
 </td>
   </tr>
@@ -30,7 +30,7 @@ We make **BETWEEN LINES**, a 3D office puzzle game where players learn how to tr
 
 Four student developers building BETWEEN LINES together.
 
-<img src="https://raw.githubusercontent.com/between-lines-studio/.github/main/assets/bls-meet-the-devs.svg" alt="Meet the Between Lines Studio devs: Krystal, Kaizen, Sheena, and Dainz" width="100%">
+<img src="https://raw.githubusercontent.com/between-lines-studio/.github/main/assets/bls-meet-the-devs.svg" alt="Meet the Between Lines Studio Developers: Krystal, Kaizen, Sheena, and Dainz" width="100%">
 
 </td>
   </tr>
