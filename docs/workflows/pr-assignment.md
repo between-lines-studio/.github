@@ -1,20 +1,18 @@
-# Assigning pull request authors and reviewers
+# `pr-assignment`
 
-The reusable [`assign-reviewer-author.yml`](../../.github/.github/workflows/assign-reviewer-author.yml) workflow assigns a pull request author as an assignee and requests reviewers based on the author's username. It can skip draft pull requests and pull requests with a configured label.
+The reusable [`pr-assignment.yml`](../../.github/workflows/pr-assignment.yml) workflow assigns a pull request author as an assignee and requests reviewers based on the author's username. It can skip draft pull requests and pull requests with a configured label.
 
 **On this page:** [Call the workflow](#calling-the-workflow) | [Configure it](#configuration) | [Selection behavior](#selection-and-skip-behavior)
 
 ## Calling the workflow
 
-> **Before calling it:** GitHub only recognizes reusable workflows directly in `.github/workflows/`. This file is currently nested under `.github/.github/workflows/`, so move it to the supported location first.
-
-Then call it from a workflow in the consuming repository. The caller must trigger on a pull request event and grant the required permissions:
+Then call it from a workflow in the consuming repository. The caller should trigger on `pull_request_target` so the workflow can assign the author and request reviewers using the base-repository token. Grant the required permissions:
 
 ```yaml
-name: Assign pull request reviewers
+name: PR Assignment
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, reopened, ready_for_review]
 
 permissions:
@@ -22,10 +20,9 @@ permissions:
   issues: write
 
 jobs:
-  assign:
-    uses: between-lines-studio/.github/.github/workflows/assign-reviewer-author.yml@main
-    with:
-      reviewer_count: 2
+  assign-pr:
+    name: Assign Pull Request
+    uses: between-lines-studio/.github/.github/workflows/pr-assignment.yml@main
 ```
 
 Add `ready_for_review` to the event types if draft pull requests should be processed when they become ready. Drafts are skipped by default.

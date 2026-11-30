@@ -3,7 +3,7 @@
 #   REVIEWER_UNAVAILABLE  comma list of people to skip (out of office), e.g. bob,carol
 #   REVIEWER_FALLBACK     comma list used when the author isn't in the map or nobody is left
 
-name: Reviewers and Author Assignment
+name: PR Assignment
 
 on:
   workflow_call:

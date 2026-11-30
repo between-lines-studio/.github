@@ -11,4 +11,4 @@ When changing shared configuration or workflows:
 
 ## Workflow documentation
 
-For reviewer assignment workflow details, see the [workflow guide](docs/workflows/assign-reviewer-author.md).
+For `pr-assignment` workflow details, see the [workflow guide](docs/workflows/pr-assignment.md).
