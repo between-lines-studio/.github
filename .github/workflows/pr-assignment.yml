@@ -1,0 +1,132 @@
+# Optional Actions variables (no code change needed):
+#   REVIEWER_MAP          JSON, e.g. {"alice":["bob","carol"],"bob":["alice","carol"]}
+#   REVIEWER_UNAVAILABLE  comma list of people to skip (out of office), e.g. bob,carol
+#   REVIEWER_FALLBACK     comma list used when the author isn't in the map or nobody is left
+
+name: PR Assignment
+
+on:
+  workflow_call:
+    inputs:
+      reviewer_map:
+        description: "JSON object: PR author -> list of reviewers (overrides REVIEWER_MAP variable)"
+        type: string
+        required: false
+        default: ""
+      unavailable:
+        description: "Comma-separated usernames to skip (overrides REVIEWER_UNAVAILABLE variable)"
+        type: string
+        required: false
+        default: ""
+      fallback_reviewers:
+        description: "Comma-separated usernames used if the author is unmapped or all mapped reviewers are unavailable"
+        type: string
+        required: false
+        default: ""
+      reviewer_count:
+        description: "Max reviewers to request (0 = all matched)"
+        type: number
+        required: false
+        default: 0
+      skip_label:
+        description: "If the PR has this label, do nothing"
+        type: string
+        required: false
+        default: "no-auto-assign"
+      assign_author:
+        type: boolean
+        required: false
+        default: true
+      skip_drafts:
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  assign:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assign author and request reviewers
+        uses: actions/github-script@v8
+        env:
+          DEFAULT_MAP: >-
+            {
+              "dainzt":  ["sheshh00", "xiaokjxiao"],
+              "kailouss":  ["dainzt", "xiaokjxiao"],
+              "xiaokjxiao":  ["kailouss", "sheshh00"],
+              "sheshh00":    ["dainzt", "kailouss"]
+            }
+          REVIEWER_MAP: ${{ inputs.reviewer_map || vars.REVIEWER_MAP }}
+          UNAVAILABLE: ${{ inputs.unavailable || vars.REVIEWER_UNAVAILABLE }}
+          FALLBACK: ${{ inputs.fallback_reviewers || vars.REVIEWER_FALLBACK }}
+          REVIEWER_COUNT: ${{ inputs.reviewer_count }}
+          SKIP_LABEL: ${{ inputs.skip_label }}
+          ASSIGN_AUTHOR: ${{ inputs.assign_author }}
+          SKIP_DRAFTS: ${{ inputs.skip_drafts }}
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) { core.setFailed("Must be triggered by a pull_request event."); return; }
+
+            const { owner, repo } = context.repo;
+            const number = pr.number;
+            const author = pr.user.login;
+            const lc = (s) => s.toLowerCase();
+            const list = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean);
+
+            if (process.env.SKIP_DRAFTS === "true" && pr.draft) { core.info("Draft - skipping."); return; }
+
+            const skipLabel = process.env.SKIP_LABEL;
+            if (skipLabel && (pr.labels || []).some((l) => lc(l.name) === lc(skipLabel))) {
+              core.info(`Label "${skipLabel}" present - skipping.`);
+              return;
+            }
+
+            // Load map (case-insensitive keys)
+            let raw;
+            try {
+              raw = JSON.parse(process.env.REVIEWER_MAP || process.env.DEFAULT_MAP);
+            } catch (e) {
+              core.setFailed(`Reviewer map is not valid JSON: ${e.message}`);
+              return;
+            }
+            const map = {};
+            for (const [k, v] of Object.entries(raw)) map[lc(k)] = v;
+
+            // 1) Assign author
+            if (process.env.ASSIGN_AUTHOR === "true" && pr.user.type !== "Bot") {
+              if (!(pr.assignees || []).some((a) => a.login === author)) {
+                try {
+                  await github.rest.issues.addAssignees({ owner, repo, issue_number: number, assignees: [author] });
+                  core.info(`Assigned author @${author}.`);
+                } catch (e) { core.warning(`Could not assign author: ${e.message}`); }
+              }
+            }
+
+            // 2) Resolve reviewers
+            const unavailable = new Set(list(process.env.UNAVAILABLE).map(lc));
+            const alreadyRequested = new Set((pr.requested_reviewers || []).map((r) => lc(r.login)));
+            const eligible = (users) =>
+              users.filter((u) => lc(u) !== lc(author) && !unavailable.has(lc(u)) && !alreadyRequested.has(lc(u)));
+
+            let reviewers = eligible(map[lc(author)] || []);
+            if (reviewers.length === 0) {
+              core.info("No mapped reviewers available - using fallback.");
+              reviewers = eligible(list(process.env.FALLBACK));
+            }
+
+            const max = parseInt(process.env.REVIEWER_COUNT, 10) || 0;
+            if (max > 0) reviewers = reviewers.slice(0, max);
+
+            if (reviewers.length === 0) { core.info("No reviewers to request."); return; }
+
+            try {
+              await github.rest.pulls.requestReviewers({ owner, repo, pull_number: number, reviewers });
+              core.info(`Requested for @${author}: ${reviewers.join(", ")}`);
+            } catch (e) {
+              core.setFailed(`Failed to request reviewers: ${e.message}`);
+            }
