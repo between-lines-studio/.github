@@ -1,0 +1,55 @@
+name: Branch Name Validation
+
+on:
+  workflow_call:
+    inputs:
+      branch_name_pattern:
+        description: "Bash extended regular expression matching allowed branch names"
+        type: string
+        required: true
+      expected_format:
+        description: "Human-readable branch naming format shown when validation fails"
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  validate:
+    name: Validate Branch Name
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch name
+        env:
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+          BRANCH_NAME_PATTERN: ${{ inputs.branch_name_pattern }}
+          EXPECTED_FORMAT: ${{ inputs.expected_format }}
+        shell: bash
+        run: |
+          branch_name="$BRANCH_NAME"
+          branch_name_pattern="$BRANCH_NAME_PATTERN"
+
+          if [[ -z "$branch_name_pattern" ]]; then
+            echo "::error title=Invalid workflow input::branch_name_pattern must not be empty."
+            exit 1
+          fi
+
+          pattern_status=0
+          if [[ "" =~ $branch_name_pattern ]]; then
+            :
+          else
+            pattern_status=$?
+          fi
+          if [[ "$pattern_status" -eq 2 ]]; then
+            echo "::error title=Invalid workflow input::branch_name_pattern is not a valid Bash extended regular expression."
+            exit 1
+          fi
+
+          if [[ "$branch_name" =~ $branch_name_pattern ]]; then
+            echo "Branch name follows the configured naming convention."
+            exit 0
+          fi
+
+          echo "::error title=Invalid branch name::Branch name does not match the configured naming convention."
+          printf 'Expected: %s\n' "$EXPECTED_FORMAT"
+          exit 1

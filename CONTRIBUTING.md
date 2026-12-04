@@ -11,4 +11,4 @@ When changing shared configuration or workflows:
 
 ## Workflow documentation
 
-For `pr-assignment` workflow details, see the [workflow guide](docs/workflows/pr-assignment.md).
+For workflow details, see the [`pr-assignment` guide](docs/workflows/pr-assignment.md) and [`branch-name-validation` guide](docs/workflows/branch-name-validation.md).

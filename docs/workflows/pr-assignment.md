@@ -6,13 +6,15 @@ The reusable [`pr-assignment.yml`](../../.github/workflows/pr-assignment.yml) wo
 
 ## Calling the workflow
 
-Then call it from a workflow in the consuming repository. The caller should trigger on `pull_request_target` so the workflow can assign the author and request reviewers using the base-repository token. Grant the required permissions:
+Call it from a workflow in the consuming repository. Trigger the caller on `pull_request` (not `pull_request_target`) and invoke the reusable workflow from a job. This workflow only reads pull request metadata and calls the GitHub API; it does not check out or run pull request code, so it does not need the elevated base-repository context provided by `pull_request_target`.
+
+Grant the caller's `GITHUB_TOKEN` the permissions required to assign the author and request reviewers:
 
 ```yaml
 name: PR Assignment
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review]
 
 permissions:
@@ -26,6 +28,8 @@ jobs:
 ```
 
 Add `ready_for_review` to the event types if draft pull requests should be processed when they become ready. Drafts are skipped by default.
+
+By default, GitHub provides a read-only `GITHUB_TOKEN` for workflows triggered by pull requests from forks, so the assignment and reviewer-request operations cannot write for those pull requests. The write behavior therefore applies to pull requests from branches in the same repository unless the repository or organization explicitly allows write tokens for fork workflows.
 
 ## Configuration
 
