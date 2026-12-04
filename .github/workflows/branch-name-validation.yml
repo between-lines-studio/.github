@@ -16,7 +16,7 @@ permissions: {}
 
 jobs:
   validate:
-    name: Validate Branch Name
+    name: Validate
     runs-on: ubuntu-latest
     steps:
       - name: Check branch name

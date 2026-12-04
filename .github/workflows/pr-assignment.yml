@@ -48,6 +48,7 @@ permissions:
 
 jobs:
   assign:
+    name: Assign
     runs-on: ubuntu-latest
     steps:
       - name: Assign author and request reviewers
